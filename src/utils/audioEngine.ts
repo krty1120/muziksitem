@@ -1,4 +1,5 @@
 import { Track } from "../types";
+import { apiUrl } from "./api";
 
 interface AudioCallbacks {
   onTimeUpdate?: (currentSec: number, durationSec: number) => void;
@@ -403,7 +404,6 @@ class StudioAudioEngine {
         : this.ytCache.get(cacheKey) ?? [];
     if (candidates.length === 0) {
       try {
-        const { apiUrl } = await import("./api");
         const res = await fetch(
           apiUrl(
             `/api/youtube-resolve?q=${encodeURIComponent(

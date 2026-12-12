@@ -36,16 +36,11 @@ jobs:
             npm install
           fi
 
-      - name: GitHub Pages base yolunu belirle ve derle
+      - name: GitHub Pages için göreli yollarla derle
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_BASE_PATH: "./"
         run: |
-          REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          if [[ "$REPO_NAME" == *.github.io ]]; then
-            export VITE_BASE_PATH="/"
-          else
-            export VITE_BASE_PATH="/${REPO_NAME}/"
-          fi
           npm run build
           touch dist/.nojekyll
           cp dist/index.html dist/404.html

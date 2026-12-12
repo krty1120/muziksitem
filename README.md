@@ -2,13 +2,13 @@
 
 Müzik kataloğu, kişisel çalma listesi stüdyosu, canlı yeni çıkanlar akışı ve Google ile giriş / bulut senkronizasyonu sunan müzik uygulaması.
 
-## GitHub Pages ile Siteyi Yayınlama
+## GitHub Pages ile Siteyi Yayınlama (Beyaz Ekran Çıkmadan)
 
-Bu proje doğrudan **GitHub Pages** üzerinden otomatik yayınlanacak şekilde hazırlanmıştır:
+Bu proje GitHub Pages üzerindeki **her üç yayınlama yöntemini** destekleyecek şekilde hazırlanmıştır:
 
-1. Bu projeyi GitHub'daki kendi depona (`main` veya `master` dalına) yükle.
-2. GitHub deponda **Settings -> Pages** bölümüne gir ve **Source** olarak **GitHub Actions** seçeneğini seç.
-3. Her push işleminde `.github/workflows/deploy.yml` dosyası uygulamayı depo adına uygun alt yol (`VITE_BASE_PATH`) ile otomatik derleyip yayınlayacaktır.
+1. **GitHub Actions (Önerilen)**: GitHub deponda **Settings -> Pages -> Source** kısmını **GitHub Actions** seçtiğinde `.github/workflows/deploy.yml` her push işleminde uygulamayı otomatik derleyip yayınlar.
+2. **Branch (`main` / `docs`)**: Hazır derlenmiş statik dosyalar `docs/` klasöründe yer alır. Pages ayarından **Deploy from a branch -> `main` -> `/docs`** seçersen hemen açılır.
+3. **Branch (`main` / `(root)`)**: Pages ayarında yanlışlıkla `/ (root)` seçili kalsa bile kök sayfa otomatik olarak hazır `docs/` sürümüne yönlendirir, beyaz ekran göstermez.
 
 ### Google ile Giriş Yap (Firebase) Ayarı
 
@@ -24,15 +24,15 @@ GitHub Pages statik barındırma sunduğu için müzik arama, yeni çıkanlar, s
 1. `server.ts` sunucusunu Render, Railway veya Fly.io gibi bir Node.js servisine `GEMINI_API_KEY` ile yükle.
 2. GitHub deponda **Settings -> Secrets and variables -> Actions -> Variables** bölümüne `VITE_API_BASE_URL` değişkeni olarak sunucu adresini (örneğin `https://senin-sunucun.onrender.com`) ekle.
 
-## Yerel Geliştirme
+## Yerel Geliştirme ve Derleme
 
 ```bash
 npm install
 npm run dev
 ```
 
-GitHub Pages uyumlu göreli derleme için:
+GitHub Pages için `docs/` klasörünü güncellemek istersen:
 
 ```bash
-npm run build:gh
+npm run build:docs
 ```

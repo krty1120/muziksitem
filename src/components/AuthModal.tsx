@@ -77,6 +77,10 @@ export function AuthModal({
         setError("Google giriş penceresi kapatıldı. Devam etmek için tekrar deneyebilirsin.");
       } else if (msg.includes("popup-blocked")) {
         setError("Tarayıcın açılır pencereyi engelledi. İzin verip tekrar dene.");
+      } else if (msg.includes("unauthorized-domain")) {
+        setError(
+          `Bu alan adı (${window.location.hostname}) Firebase'de yetkilendirilmemiş. Firebase Console -> Authentication -> Authorized domains listesine eklemelisin.`
+        );
       } else {
         setError("Google ile giriş yapılırken bir sorun oluştu. Tekrar dener misin?");
       }

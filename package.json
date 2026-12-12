@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "build:gh": "VITE_BASE_PATH=./ vite build",
+    "build:gh": "VITE_BASE_PATH=./ vite build && touch dist/.nojekyll && cp dist/index.html dist/404.html",
+    "build:docs": "VITE_BASE_PATH=./ vite build --outDir docs && touch docs/.nojekyll && cp docs/index.html docs/404.html",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

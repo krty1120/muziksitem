@@ -12,9 +12,116 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      html,
+      body {
+        background-color: #030304;
+        color: #f2efeb;
+        margin: 0;
+        min-height: 100%;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+      @keyframes sonik-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body class="bg-[#030304] text-[#F2EFEB] antialiased selection:bg-[#5A3A28]/50 selection:text-white">
-    <div id="root"></div>
+    <div id="root">
+      <div
+        id="sonik-boot-shell"
+        style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#030304;color:#f2efeb;padding:24px;text-align:center;"
+      >
+        <div
+          style="width:36px;height:36px;border-radius:9999px;border:2.5px solid rgba(158,115,88,0.25);border-top-color:#9e7358;animation:sonik-spin 0.85s linear infinite;"
+        ></div>
+        <div style="font-size:14px;font-weight:600;letter-spacing:0.02em;color:#f2efeb;">
+          SonikStüdyo yükleniyor...
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#030304;color:#f2efeb;padding:24px;text-align:center;">
+        SonikStüdyo'yu kullanmak için tarayıcında JavaScript'i etkinleştirmelisin.
+      </div>
+    </noscript>
+    <script>
+      (function () {
+        window.__SONIK_MOUNTED__ = false;
+        var bootFailedReason = "";
+
+        function showRecoveryScreen(reasonText) {
+          if (window.__SONIK_MOUNTED__) return;
+          var root = document.getElementById("root");
+          if (!root) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#030304;color:#f2efeb;padding:24px;">' +
+            '<div style="max-width:440px;width:100%;border-radius:16px;border:1px solid rgba(122,82,59,0.5);background:#08080a;padding:24px;box-sizing:border-box;">' +
+            '<h1 style="margin:0 0 10px 0;font-size:18px;font-weight:700;color:#ffffff;">Sayfa Başlatılamadı</h1>' +
+            '<p style="margin:0 0 16px 0;font-size:13px;line-height:1.6;color:#a89b90;">' +
+            (reasonText || "Uygulama dosyaları yüklenirken bir bağlantı veya derleme sorunu oluştu. Sayfayı yenileyerek tekrar deneyebilirsin.") +
+            "</p>" +
+            '<button type="button" onclick="window.location.reload()" style="width:100%;padding:10px 16px;border-radius:10px;border:1px solid rgba(125,85,63,0.5);background:#523526;color:#f7f1eb;font-size:13px;font-weight:600;cursor:pointer;">Sayfayı Yenile</button>' +
+            "</div></div>";
+        }
+
+        function tryRedirectToDocs() {
+          if (window.__SONIK_MOUNTED__) return;
+          var rawMarker = "/src/" + "main.tsx";
+          var isLocal = /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+          var hasRawSrcEntry = !!document.querySelector('script[src*="' + rawMarker + '"]');
+          var alreadyInDocs = /\/docs(\/|$)/.test(window.location.pathname);
+          if (isLocal || !hasRawSrcEntry || alreadyInDocs) {
+            return;
+          }
+          fetch("./docs/index.html", { cache: "no-store" })
+            .then(function (res) {
+              if (!res.ok) return null;
+              return res.text();
+            })
+            .then(function (html) {
+              if (html && html.indexOf(rawMarker) === -1) {
+                var target = "./docs/" + window.location.search + window.location.hash;
+                window.location.replace(target);
+              }
+            })
+            .catch(function () {});
+        }
+
+        window.addEventListener("error", function (ev) {
+          if (window.__SONIK_MOUNTED__) return;
+          if (ev && ev.message) {
+            bootFailedReason = ev.message;
+          }
+          tryRedirectToDocs();
+        });
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", function () {
+            setTimeout(tryRedirectToDocs, 300);
+          });
+        } else {
+          setTimeout(tryRedirectToDocs, 300);
+        }
+
+        setTimeout(function () {
+          if (!window.__SONIK_MOUNTED__) {
+            tryRedirectToDocs();
+            setTimeout(function () {
+              if (!window.__SONIK_MOUNTED__) {
+                showRecoveryScreen(
+                  bootFailedReason
+                    ? "Başlatma hatası: " + bootFailedReason
+                    : "GitHub Pages ayarlarında kaynak olarak 'GitHub Actions' veya 'main / docs' klasörünü seçtiğinden emin ol."
+                );
+              }
+            }, 1200);
+          }
+        }, 4500);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -96,6 +96,14 @@ function loadJson<T>(key: string, fallback: T): T {
   }
 }
 
+function saveJson(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Depolama kotası veya gizli sekme kısıtlamasını yoksay
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("discover");
   const [previousTab, setPreviousTab] = useState<ActiveTab>("discover");
@@ -215,22 +223,19 @@ export default function App() {
 
   // LocalStorage senkronizasyonu
   useEffect(() => {
-    window.localStorage.setItem(LS_PLAYLISTS, JSON.stringify(playlists));
+    saveJson(LS_PLAYLISTS, playlists);
   }, [playlists]);
 
   useEffect(() => {
-    window.localStorage.setItem(
-      LS_CUSTOM_TRACKS,
-      JSON.stringify(customTracks)
-    );
+    saveJson(LS_CUSTOM_TRACKS, customTracks);
   }, [customTracks]);
 
   useEffect(() => {
-    window.localStorage.setItem(LS_LIKED_IDS, JSON.stringify(likedIds));
+    saveJson(LS_LIKED_IDS, likedIds);
   }, [likedIds]);
 
   useEffect(() => {
-    window.localStorage.setItem(LS_STATS, JSON.stringify(stats));
+    saveJson(LS_STATS, stats);
   }, [stats]);
 
   // Giriş yapmış kullanıcı verilerini sunucu ile senkronize et (yerel hesap)
@@ -327,26 +332,31 @@ export default function App() {
 
   // Firebase Google oturum durumunu dinle
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      setFirebaseAuthReady(true);
-      if (!fbUser) {
-        setCurrentUser((prev) => (prev?.authProvider === "google" ? null : prev));
-        return;
-      }
-      if (manualGoogleLoginRef.current) return;
+    let unsubscribe = () => {};
+    try {
+      unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+        setFirebaseAuthReady(true);
+        if (!fbUser) {
+          setCurrentUser((prev) => (prev?.authProvider === "google" ? null : prev));
+          return;
+        }
+        if (manualGoogleLoginRef.current) return;
 
-      isHydratingFirestoreRef.current = true;
-      try {
-        const res = await loadOrCreateGoogleProfile(fbUser, latestLibraryRef.current);
-        setAuthToken(null);
-        setCurrentUser(res.user);
-        applyCloudLibraryState(!res.isNewUser ? res.state : null);
-      } catch (err) {
-        console.error("Google oturumu yüklenemedi:", err);
-      } finally {
-        isHydratingFirestoreRef.current = false;
-      }
-    });
+        isHydratingFirestoreRef.current = true;
+        try {
+          const res = await loadOrCreateGoogleProfile(fbUser, latestLibraryRef.current);
+          setAuthToken(null);
+          setCurrentUser(res.user);
+          applyCloudLibraryState(!res.isNewUser ? res.state : null);
+        } catch (err) {
+          console.error("Google oturumu yüklenemedi:", err);
+        } finally {
+          isHydratingFirestoreRef.current = false;
+        }
+      });
+    } catch {
+      setFirebaseAuthReady(true);
+    }
     return () => unsubscribe();
   }, []);
 

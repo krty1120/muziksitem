@@ -89,6 +89,7 @@ export function ProfileView({
   );
   const [saving, setSaving] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   useEffect(() => {
     setEditName(user?.displayName ?? "");
@@ -371,54 +372,73 @@ export function ProfileView({
                 Adını ve şifreni belirleyerek kendi profilini oluştur; çalma listelerin, beğendiklerin ve dinleme armaların hesabına kaydedilsin.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                disabled={googlePending}
-                onClick={() => {
-                  setGooglePending(true);
-                  void onGoogleSignIn()
-                    .catch(() => undefined)
-                    .finally(() => setGooglePending(false));
-                }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white text-[#111113] text-xs font-semibold hover:bg-[#F2EFEB] transition-colors whitespace-nowrap disabled:opacity-60"
-              >
-                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                  />
-                </svg>
-                <span>{googlePending ? "Bağlanılıyor..." : "Google ile Giriş Yap"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenAuth("login")}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-white/12 bg-white/[0.04] text-xs font-medium text-white hover:bg-white/[0.08] transition-colors whitespace-nowrap"
-              >
-                <LogIn className="w-3.5 h-3.5 text-[#9E7358]" />
-                <span>Giriş Yap</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenAuth("register")}
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#523526] border border-[#7D553F]/50 text-xs font-semibold text-[#F7F1EB] hover:bg-[#664330] transition-colors whitespace-nowrap"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Profil Oluştur</span>
-              </button>
+            <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={googlePending}
+                  onClick={() => {
+                    setGooglePending(true);
+                    setGoogleError(null);
+                    void onGoogleSignIn()
+                      .catch((err) => {
+                        const msg = err instanceof Error ? err.message : String(err ?? "");
+                        if (msg.includes("unauthorized-domain")) {
+                          setGoogleError(
+                            `Bu alan adı (${window.location.hostname}) Firebase Yetkili Alan Adları listesinde değil.`
+                          );
+                        } else if (msg.includes("popup-blocked")) {
+                          setGoogleError("Açılır pencere engellendi; izin verip tekrar dene.");
+                        } else if (!msg.includes("popup-closed-by-user")) {
+                          setGoogleError("Google ile giriş yapılamadı, tekrar dener misin?");
+                        }
+                      })
+                      .finally(() => setGooglePending(false));
+                  }}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white text-[#111113] text-xs font-semibold hover:bg-[#F2EFEB] transition-colors whitespace-nowrap disabled:opacity-60"
+                >
+                  <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                  <span>{googlePending ? "Bağlanılıyor..." : "Google ile Giriş Yap"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth("login")}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-white/12 bg-white/[0.04] text-xs font-medium text-white hover:bg-white/[0.08] transition-colors whitespace-nowrap"
+                >
+                  <LogIn className="w-3.5 h-3.5 text-[#9E7358]" />
+                  <span>Giriş Yap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth("register")}
+                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#523526] border border-[#7D553F]/50 text-xs font-semibold text-[#F7F1EB] hover:bg-[#664330] transition-colors whitespace-nowrap"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Profil Oluştur</span>
+                </button>
+              </div>
+              {googleError && (
+                <p className="text-[11px] text-[#E8C5B0] max-w-sm sm:text-right">
+                  {googleError}
+                </p>
+              )}
             </div>
           </div>
         )}
