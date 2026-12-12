@@ -1,0 +1,6 @@
+{
+  "name": "SonikStüdyo",
+  "description": "Siyah ve koyu gri gradyan arayüzlü müzik kataloğu, kişisel çalma listesi stüdyosu ve ruh hali analizi yapan yapay zeka müzik asistanı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

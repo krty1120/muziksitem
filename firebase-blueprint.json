@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user profile document isolated per owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Short user handle or Google name slug.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in header, profile, and AI chat.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "bio": {
+          "type": "string",
+          "description": "Optional short musical bio.",
+          "maxLength": 200
+        },
+        "favoriteMood": {
+          "type": "string",
+          "description": "Preferred mood category.",
+          "enum": ["Odaklanma", "Melankolik", "Gece Sürüşü", "Enerjik", "Sakin"]
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional Google profile photo URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": ["uid", "username", "displayName", "bio", "favoriteMood", "createdAt", "updatedAt"]
+    },
+    "UserLibraryState": {
+      "title": "UserLibraryState",
+      "description": "User-owned playlists, liked track IDs, custom tracks, and listening statistics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the library state owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playlists": {
+          "type": "array",
+          "description": "User-created playlists (max 50)."
+        },
+        "likedIds": {
+          "type": "array",
+          "description": "Liked track IDs (max 200)."
+        },
+        "customTracks": {
+          "type": "array",
+          "description": "User-added tracks (max 50)."
+        },
+        "stats": {
+          "type": "object",
+          "description": "Listening time, played tracks, and badge progress."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when library state was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest library sync."
+        }
+      },
+      "required": ["uid", "playlists", "likedIds", "customTracks", "stats", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profile isolated to owner UID."
+    },
+    "/userStates/{userId}": {
+      "schema": { "$ref": "#/entities/UserLibraryState" },
+      "description": "Private user playlists, likes, custom tracks, and stats isolated to owner UID."
+    }
+  }
+}

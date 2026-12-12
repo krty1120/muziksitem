@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isAllowedMood(mood) {
+      return mood in ['Odaklanma', 'Melankolik', 'Gece Sürüşü', 'Enerjik', 'Sakin'];
+    }
+
+    function isValidUserAccount(data, uid) {
+      return data.keys().hasAll(['uid', 'username', 'displayName', 'bio', 'favoriteMood', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'bio', 'favoriteMood', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
+        && data.bio is string && data.bio.size() <= 200
+        && data.favoriteMood is string && isAllowedMood(data.favoriteMood)
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserLibraryState(data, uid) {
+      return data.keys().hasAll(['uid', 'playlists', 'likedIds', 'customTracks', 'stats', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'playlists', 'likedIds', 'customTracks', 'stats', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.playlists is list && data.playlists.size() <= 50
+        && (data.playlists.size() == 0 || data.playlists[0] is map)
+        && data.likedIds is list && data.likedIds.size() <= 200
+        && (data.likedIds.size() == 0 || (data.likedIds[0] is string && data.likedIds[0].size() <= 128))
+        && data.customTracks is list && data.customTracks.size() <= 50
+        && (data.customTracks.size() == 0 || data.customTracks[0] is map)
+        && data.stats is map && data.stats.keys().size() <= 12
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'favoriteMood', 'photoURL', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /userStates/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserLibraryState(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidUserLibraryState(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['playlists', 'likedIds', 'customTracks', 'stats', 'updatedAt']);
+      allow delete: if isOwner(userId);
+    }
+  }
+}
